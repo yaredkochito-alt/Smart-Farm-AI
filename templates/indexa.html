@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>App</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f0f0f0; }
+        .box { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 10px; }
+        #res { height: 200px; border: 1px solid #ccc; overflow-y: auto; margin: 10px 0; padding: 10px; }
+        input, button { width: 100%; margin: 5px 0; padding: 10px; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <div id="w">...</div>
+        <div id="res"></div>
+        <input type="file" id="i" accept="image/*">
+        <input type="text" id="t">
+        <button onclick="run()">Go</button>
+    </div>
+    <script>
+        window.onload = () => {
+            navigator.geolocation.getCurrentPosition(p => {
+                fetch('/get_weather', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({lat: p.coords.latitude, lon: p.coords.longitude})
+                }).then(r => r.json()).then(d => {
+                    document.getElementById('w').innerHTML = `${d.city}: ${d.temp}°C`;
+                });
+            });
+        };
+
+        async function run() {
+            const t = document.getElementById('t').value;
+            const i = document.getElementById('i').files[0];
+            const out = document.getElementById('res');
+            let imgData = null;
+
+            if (i) {
+                const reader = new FileReader();
+                reader.onloadend = () => post(t, reader.result);
+                reader.readAsDataURL(i);
+            } else {
+                post(t, null);
+            }
+        }
+
+        async function post(text, img) {
+            const r = await fetch('/analyze', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({text: text, image: img})
+            });
+            const d = await r.json();
+            document.getElementById('res').innerHTML += `<p>${d.result}</p>`;
+        }
+    </script>
+</body>
+</html>
